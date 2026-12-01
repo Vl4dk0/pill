@@ -9,6 +9,7 @@ import sk.vladko.pill.features.CallView
 import sk.vladko.pill.features.Charger
 import sk.vladko.pill.features.ChargerSource
 import sk.vladko.pill.features.ChargerView
+import sk.vladko.pill.features.CountdownSource
 import sk.vladko.pill.features.Message
 import sk.vladko.pill.features.MessageSource
 import sk.vladko.pill.features.MessageView
@@ -30,6 +31,7 @@ object Registry {
             Feature(Message::class, MessageSource, MessageView),
             Feature(Charger::class, ChargerSource, ChargerView),
             Feature(Music::class, MusicSource, MusicView),
+            Feature(Navigation::class, CountdownSource, NavigationView),
         )
 
     fun of(item: PillItem): Feature<*> = features.first { it.type.isInstance(item) }

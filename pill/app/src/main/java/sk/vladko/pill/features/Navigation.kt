@@ -3,10 +3,14 @@ package sk.vladko.pill.features
 import android.graphics.Bitmap
 import sk.vladko.pill.engine.Source
 import sk.vladko.pill.rules.Accent
+import sk.vladko.pill.rules.Chrono
+import sk.vladko.pill.rules.CountdownValue
 import sk.vladko.pill.rules.Note
 import sk.vladko.pill.rules.NoteAction
 import sk.vladko.pill.rules.NoteTarget
 import sk.vladko.pill.rules.PillActivity
+import sk.vladko.pill.rules.countdownValue
+import sk.vladko.pill.rules.mayCount
 import sk.vladko.pill.system.NoteHandle
 import sk.vladko.pill.system.NoteListener
 
@@ -27,9 +31,13 @@ data class Navigation(
     /** The notification's first action (for example "Exit navigation"). */
     val button: NoteAction?,
     private val note: NoteHandle,
+    /** A countdown notification (see [CountdownSource]) shows the app icon instead of the arrow and yields to real navigation. */
+    val countdown: Boolean = false,
+    /** Set when [value] is a running chronometer that the view ticks. */
+    val chrono: Chrono? = null,
 ) : PillActivity {
     override val kind get() = "navigation"
-    override val priority get() = 1
+    override val priority get() = if (countdown) 0 else 1
     override val label get() = title
     override val accent get() = Accent.App(pkg)
     override val coveredBy get() = pkg
@@ -93,3 +101,41 @@ fun navigationValue(
     }
     return subText?.let { CLOCK.find(it)?.value }
 }
+
+/** Ongoing notifications that carry a time (ride, parking, delivery) show as navigation: app icon and the time. Real navigation wins. */
+val CountdownSource =
+    Source { host ->
+        host.notes.listen(
+            object : NoteListener {
+                override fun posted(
+                    note: Note,
+                    handle: NoteHandle,
+                ): Boolean {
+                    if (note.pkg == host.context.packageName || !note.mayCount()) return false
+                    val time = note.countdownValue() ?: return false
+                    host.apps.icon(note.pkg)
+                    host.sink.activity(
+                        Navigation(
+                            id = note.key,
+                            since = host.now(),
+                            pkg = note.pkg,
+                            title = note.title ?: host.apps.label(note.pkg),
+                            text = note.text,
+                            subText = null,
+                            arrow = null,
+                            value = (time as? CountdownValue.Text)?.text,
+                            progress = 0,
+                            progressMax = 0,
+                            button = null,
+                            note = handle,
+                            countdown = true,
+                            chrono = (time as? CountdownValue.Running)?.chrono,
+                        ),
+                    )
+                    return true
+                }
+
+                override fun removed(key: String) = host.sink.ended(key)
+            },
+        )
+    }

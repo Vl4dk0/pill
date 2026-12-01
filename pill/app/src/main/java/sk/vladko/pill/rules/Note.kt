@@ -34,6 +34,10 @@ data class Note(
     val progress: Int = 0,
     /** 0 when the notification has no determinate progress. */
     val progressMax: Int = 0,
+    /** EXTRA_CHRONOMETER_COUNT_DOWN: the chronometer counts down to [whenMs]. */
+    val chronometerCountDown: Boolean = false,
+    /** Android 16 short critical text (for example "5 min"), or null. */
+    val criticalText: String? = null,
 )
 
 data class NoteAction(

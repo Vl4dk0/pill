@@ -9,9 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,10 +25,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import sk.vladko.pill.engine.ItemView
 import sk.vladko.pill.engine.PillControls
+import sk.vladko.pill.pill
 import sk.vladko.pill.ui.CanopyContent
 import sk.vladko.pill.ui.CapsuleButton
 import sk.vladko.pill.ui.HoleRow
@@ -45,7 +54,7 @@ object NavigationView : ItemView<Navigation> {
     ) {
         HoleRow(
             leading = { Arrow(item, 22.dp) },
-            trailing = { item.value?.let { PillText(it, size = TEXT_VALUE, bold = true, digits = true) } },
+            trailing = { shownValue(item)?.let { PillText(it, size = TEXT_VALUE, bold = true, digits = true) } },
         )
     }
 
@@ -57,7 +66,7 @@ object NavigationView : ItemView<Navigation> {
         CanopyContent(
             Modifier.tapToOpen(pill, item::open),
             crownLeft = { Arrow(item, 18.dp) },
-            crownRight = { item.value?.let { PillText(it, size = TEXT_LABEL, bold = true, digits = true) } },
+            crownRight = { shownValue(item)?.let { PillText(it, size = TEXT_LABEL, bold = true, digits = true) } },
         ) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Arrow(item, 44.dp)
@@ -87,12 +96,40 @@ object NavigationView : ItemView<Navigation> {
     }
 }
 
-/** The turn arrow, shown as is but tinted white. */
+/** The value right of the hole: the notification's own text, or a running chronometer ticking every second. */
+@Composable
+private fun shownValue(item: Navigation): String? {
+    val chrono = item.chrono ?: return item.value
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(chrono) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    return chrono.text(now)
+}
+
+/** The turn arrow, shown as is but tinted white; a countdown shows its app's icon instead. */
 @Composable
 private fun Arrow(
     item: Navigation,
     size: Dp,
 ) {
+    if (item.countdown) {
+        val appIcon by LocalContext.current.pill.apps
+            .icon(item.pkg)
+            .collectAsState()
+        val img = appIcon?.image
+        if (img !=
+            null
+        ) {
+            Image(img, null, Modifier.size(size).clip(CircleShape))
+        } else {
+            Box(Modifier.size(size).clip(CircleShape).background(IosFill))
+        }
+        return
+    }
     val img = remember(item.arrow) { item.arrow?.asImageBitmap() }
     if (img != null) {
         Image(img, null, Modifier.size(size), contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(Color.White))

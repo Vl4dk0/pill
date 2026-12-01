@@ -365,6 +365,8 @@ class NoteFeed(
             actions = actions,
             replay = replay,
             subText = ex.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.takeIf { it.isNotBlank() },
+            chronometerCountDown = ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false),
+            criticalText = ex.getCharSequence("android.shortCriticalText")?.toString()?.takeIf { it.isNotBlank() },
             progress = ex.getInt(Notification.EXTRA_PROGRESS, 0),
             progressMax =
                 if (ex.getBoolean(

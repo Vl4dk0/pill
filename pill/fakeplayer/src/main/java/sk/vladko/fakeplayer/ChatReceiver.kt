@@ -36,6 +36,11 @@ class ChatReceiver : BroadcastReceiver() {
                 Log.i("FAKECHAT", "navigation button exit")
                 context.getSystemService(NotificationManager::class.java).cancel(NAV_ID)
             }
+            "sk.vladko.fakeplayer.COUNTDOWN" -> postCountdown(
+                context, intent.getStringExtra("title").orEmpty(), intent.getStringExtra("text"),
+                intent.getIntExtra("secs", 0), intent.getStringExtra("crit"),
+            )
+            "sk.vladko.fakeplayer.COUNTDOWN_STOP" -> context.getSystemService(NotificationManager::class.java).cancel(COUNTDOWN_ID)
             "sk.vladko.fakeplayer.VOIP" -> {
                 val mode = intent.getStringExtra("mode") ?: "style"
                 // dialing / connected: an outgoing CallStyle call without and with a running chronometer.
@@ -166,6 +171,27 @@ class ChatReceiver : BroadcastReceiver() {
                 .setOngoing(true)
                 .setContentIntent(open)
                 .addAction(Notification.Action.Builder(null, "Exit navigation", exit).build())
+                .build(),
+        )
+    }
+
+    private val COUNTDOWN_ID = 5555
+
+    /** A ride or parking style ongoing notification with a time: a counting-down chronometer (secs > 0), a short critical text, or only text. */
+    private fun postCountdown(context: Context, title: String, text: String?, secs: Int, crit: String?) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("countdown", "Countdown", NotificationManager.IMPORTANCE_LOW))
+        nm.notify(
+            COUNTDOWN_ID,
+            Notification.Builder(context, "countdown")
+                .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setContentTitle(title)
+                .apply {
+                    if (text != null) setContentText(text)
+                    if (secs > 0) setWhen(System.currentTimeMillis() + secs * 1000L).setUsesChronometer(true).setChronometerCountDown(true)
+                    if (crit != null) setShortCriticalText(crit)
+                }
+                .setOngoing(true)
                 .build(),
         )
     }

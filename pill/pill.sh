@@ -168,6 +168,16 @@ case $1 in
     p=$(pkgof one)
     if [[ $2 == stop ]]; then a shell am broadcast -n $p/$FAKE.ChatReceiver -a $FAKE.NAV_STOP >/dev/null
     else a shell am broadcast -n $p/$FAKE.ChatReceiver -a $FAKE.NAV --es title "${(qq)${2:-Head south-west on Main Street}}" --es sub "${(qq)${3:-Arrive 23:10}}" ${4:+--es text "${(qq)4}"} >/dev/null; fi ;;
+  countdown)
+    # A fake ongoing notification with a time (ride, parking) from fake app one: chrono <title> <seconds> (counts down), crit <title> <short text>, text <title> <text>, or stop.
+    p=$(pkgof one)
+    case $2 in
+      stop) a shell am broadcast -n $p/$FAKE.ChatReceiver -a $FAKE.COUNTDOWN_STOP >/dev/null ;;
+      chrono) a shell am broadcast -n $p/$FAKE.ChatReceiver -a $FAKE.COUNTDOWN --es title "${(qq)3}" --ei secs "$4" >/dev/null ;;
+      crit) a shell am broadcast -n $p/$FAKE.ChatReceiver -a $FAKE.COUNTDOWN --es title "${(qq)3}" --es crit "${(qq)4}" >/dev/null ;;
+      text) a shell am broadcast -n $p/$FAKE.ChatReceiver -a $FAKE.COUNTDOWN --es title "${(qq)3}" --es text "${(qq)4}" >/dev/null ;;
+      *) echo "usage: pill.sh countdown chrono <title> <seconds>|crit <title> <short text>|text <title> <text>|stop" >&2; exit 2 ;;
+    esac ;;
   swipeup) xy=(${(s: :)$(pill_xy)}); a shell input swipe $xy[1] $xy[2] $xy[1] $(( xy[2] > 70 ? xy[2]-60 : 2 )) 120 ;;
   flick)
     # A real finger's flick up from the pill centre: <px> up (default 30, it may end above the screen) in <ms> (default 80).
@@ -392,5 +402,5 @@ case $1 in
     adb devices | grep -qE '^emulator-[0-9]+\sdevice' || $0 boot
     $0 install; $0 enable
     compare/compare.sh ;;
-  *) echo "usage: pill.sh boot|install|enable|disable|shot <file>|tap [x y]|doubletap <x> <y>|longpress [x y]|tapleft|tapright|holdleft|holdright|swipedown|volkeys|alarm [ring|silent|stop] [label]|nav [stop|<title> [sub [text]]]|swipeup|flick [px] [ms]|swipeleft|swiperight|drag <x1> <y1> <x2> <y2> <hold-ms>|button <name>|chat one|two <chat> <text> [actions]|unsnooze one|two|all|clearnotifs|notify <title> <body>|sms <number> <text>|call <number>|hangup <number>|voip <name> [style|plain|dialing|connected]|lock|unlock|rotate|fullscreen one|two on|off|home|settings|charge on|off|battery <0-100|reset>|player one|two play|pause|next|prev|stop|media|gesture <slot> <choice>|actionsmenu <ids>|appmenu <packages>|action <id>|pet <state>|petevent notify|navigate|clear|plug|low|open|close|dance|petstyle <cat|dog|bird|monkey|clawd>|strip <pet state> [out.png]|clip <pet state> [out.mp4]|reel <animal> [label] [out.mp4]|state|logs|cutout on|off|test|shutdown" >&2; exit 2 ;;
+  *) echo "usage: pill.sh boot|install|enable|disable|shot <file>|tap [x y]|doubletap <x> <y>|longpress [x y]|tapleft|tapright|holdleft|holdright|swipedown|volkeys|alarm [ring|silent|stop] [label]|nav [stop|<title> [sub [text]]]|countdown chrono|crit|text <title> <time>|stop|swipeup|flick [px] [ms]|swipeleft|swiperight|drag <x1> <y1> <x2> <y2> <hold-ms>|button <name>|chat one|two <chat> <text> [actions]|unsnooze one|two|all|clearnotifs|notify <title> <body>|sms <number> <text>|call <number>|hangup <number>|voip <name> [style|plain|dialing|connected]|lock|unlock|rotate|fullscreen one|two on|off|home|settings|charge on|off|battery <0-100|reset>|player one|two play|pause|next|prev|stop|media|gesture <slot> <choice>|actionsmenu <ids>|appmenu <packages>|action <id>|pet <state>|petevent notify|navigate|clear|plug|low|open|close|dance|petstyle <cat|dog|bird|monkey|clawd>|strip <pet state> [out.png]|clip <pet state> [out.mp4]|reel <animal> [label] [out.mp4]|state|logs|cutout on|off|test|shutdown" >&2; exit 2 ;;
 esac
